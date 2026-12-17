@@ -206,6 +206,26 @@
     color:var(--verde);opacity:.45;z-index:6;display:none;align-items:center;justify-content:center}
   #btnPantalla svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
   #btnPantalla.activo{display:none!important}
+  body.sin-espejo video{transform:none}
+  #btnAjustes{position:absolute;left:128px;bottom:72px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--verde);
+    opacity:.45;z-index:6;display:flex;align-items:center;justify-content:center}
+  #btnAjustes svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  #ajustes{gap:12px}
+  #ajustes h3{flex:none;margin:0;font-size:clamp(30px,4.4vw,48px);color:var(--verde);font-weight:900;line-height:1.05}
+  #ajCuerpo{flex:1 1 0;min-height:0;width:100%;max-width:1000px;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;
+    grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;text-align:left;color:var(--verde);padding:4px}
+  @media (orientation:landscape) and (min-width:700px){#ajCuerpo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+  .aj-titulo{margin:0 0 6px;font-size:clamp(22px,2.8vw,30px);font-weight:900;line-height:1.1}
+  .aj-texto{margin:0 0 8px;font-size:clamp(17px,2.1vw,22px);line-height:1.2}
+  .lista-camaras{display:flex;flex-direction:column;gap:8px}
+  .aj-fila{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .lista-camaras button,.aj-fila button{font:900 clamp(18px,2.2vw,24px) var(--fuente);min-height:44px;padding:.35em 1em;
+    border:3px solid var(--verde);border-radius:16px;background:var(--nieve);color:var(--verde);text-align:left}
+  .lista-camaras button.activo,.aj-fila button.activo{background:var(--verde);color:var(--nieve)}
+  #vistaPruebaCaja{position:relative;width:100%;aspect-ratio:3/2;background:#1b1b1b;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  #videoPrueba{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #infoCam{position:absolute;left:8px;right:8px;bottom:8px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.55);
+    color:#fff;font:400 16px/1.2 var(--fuente)}
   #btnPantalla .ic-salir{display:none}
   #btnPantalla.activo .ic-entrar{display:none}
   #btnPantalla.activo .ic-salir{display:block}
@@ -227,6 +247,9 @@
 <body>
 
 <section id="inicio" class="pantalla activa">
+  <button id="btnAjustes" type="button" aria-label="Ajustes" title="Ajustes">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></svg>
+  </button>
   <div class="estrellas-inicio" aria-hidden="true">
     <svg class="s01" viewBox="0 0 100 100"><path d="M50 0 58 38 96 15 66 48 100 56 62 61 82 96 52 69 39 100 43 63 5 82 35 52 0 40 39 42Z"/></svg>
     <svg class="s02" viewBox="0 0 100 100"><path d="M50 0 58 39 100 50 58 58 50 100 42 58 0 50 42 42Z"/></svg>
@@ -284,6 +307,27 @@
 </button>
 
 <svg id="borde" aria-hidden="true"><path id="bordePath" d=""></path></svg>
+
+<section id="ajustes" class="pantalla">
+  <h3>Ajustes</h3>
+  <div id="ajCuerpo">
+    <div>
+      <p class="aj-titulo">Cámara para las fotos</p>
+      <p class="aj-texto">Toca la cámara que quieres usar. La vista de la derecha es la que saldrá en las fotos.</p>
+      <div id="listaCamaras" class="lista-camaras"></div>
+      <div class="aj-fila">
+        <button id="btnEspejo" type="button" aria-pressed="true">Voltear imagen (espejo): Sí</button>
+        <button id="btnActualizarCam" type="button">Buscar cámaras</button>
+      </div>
+    </div>
+    <div>
+      <p class="aj-titulo">Así saldrán las fotos</p>
+      <div id="vistaPruebaCaja"><video id="videoPrueba" autoplay playsinline muted></video><div id="infoCam"></div></div>
+      <p class="aj-texto" style="margin-top:10px">Cámara Canon u otra cámara digital: conéctala por USB-C si tu modelo tiene modo webcam, o usa una capturadora HDMI a USB-C. Cuando aparezca en la lista, tócala. En iPad se necesita iPadOS 17 o superior. Si no aparece, enciende la cámara y toca “Buscar cámaras”.</p>
+    </div>
+  </div>
+  <div class="botones"><button id="btnAjustesVolver" type="button" class="prim">Guardar y volver</button></div>
+</section>
 
 <section id="camara" class="pantalla">
   <video id="video" autoplay playsinline muted></video>
@@ -694,20 +738,55 @@ var QRCodeLib=(()=>{var E=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e
   });
   $("btnSalirCamara").addEventListener("click", irAlInicio);
 
-  async function abrirCamara(){
+  // Cámara elegida en Ajustes (se guarda en este dispositivo)
+  var ajustesCam = {deviceId:"", espejo:true};
+  try{
+    var guardado = JSON.parse(localStorage.getItem("pb_camara") || "null");
+    if(guardado && typeof guardado === "object"){ ajustesCam.deviceId = String(guardado.deviceId || ""); ajustesCam.espejo = guardado.espejo !== false; }
+  }catch(e){}
+  function guardarAjustes(){ try{ localStorage.setItem("pb_camara", JSON.stringify(ajustesCam)); }catch(e){} }
+  function aplicarEspejo(){ document.body.classList.toggle("sin-espejo", !ajustesCam.espejo); }
+  aplicarEspejo();
+
+  function detenerCamara(){
+    if(stream){ stream.getTracks().forEach(function(track){track.stop()}); stream = null; }
+    video.srcObject = null;
+  }
+
+  // silencioso = true: no cambia de pantalla si falla (lo usa Ajustes)
+  async function abrirCamara(silencioso){
     if(stream) return true;
+    var base = {width:{ideal:1920}, height:{ideal:1080}};
+    function pedir(conId){
+      var v = Object.assign({}, base);
+      if(conId) v.deviceId = {exact:conId}; else v.facingMode = "user";
+      return navigator.mediaDevices.getUserMedia({video:v, audio:false});
+    }
     try{
-      stream = await navigator.mediaDevices.getUserMedia({
-        video:{facingMode:"user", width:{ideal:1920}, height:{ideal:1080}}, audio:false
-      });
-      video.srcObject = stream;
-      await video.play();
-      return true;
+      stream = await pedir(ajustesCam.deviceId);
     }catch(e){
-      $("errorMsg").textContent = "No se pudo abrir la cámara. Toca Permitir cuando Safari lo pida. Si lo negaste, ve a Ajustes > Safari > Cámara y elige Preguntar o Permitir.";
-      mostrar("errorPantalla");
+      // La cámara elegida ya no está conectada: se vuelve a la del dispositivo.
+      if(ajustesCam.deviceId && (e.name === "OverconstrainedError" || e.name === "NotFoundError")){
+        ajustesCam.deviceId = ""; ajustesCam.espejo = true; aplicarEspejo(); guardarAjustes();
+        try{ stream = await pedir(""); }catch(e2){ stream = null; }
+      }
+    }
+    if(!stream){
+      if(!silencioso){
+        $("errorMsg").textContent = "No se pudo abrir la cámara. Toca Permitir cuando Safari lo pida. Si lo negaste, ve a Ajustes > Safari > Cámara y elige Preguntar o Permitir.";
+        mostrar("errorPantalla");
+      }
       return false;
     }
+    var pista = stream.getVideoTracks()[0];
+    if(pista) pista.addEventListener("ended", function(){
+      // La cámara se desconectó
+      if(stream && stream.getVideoTracks()[0] === pista) stream = null;
+      if($("ajustes").classList.contains("activa")) elegirCamara("");
+    });
+    video.srcObject = stream;
+    try{ await video.play(); }catch(e){}
+    return true;
   }
 
   function tomarFoto(){
@@ -718,9 +797,76 @@ var QRCodeLib=(()=>{var E=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e
     if(vw/vh > ratio){ sh = vh; sw = vh*ratio; } else { sw = vw; sh = vw/ratio; }
     c.width = 1200; c.height = 800;
     var x = c.getContext("2d");
-    x.translate(c.width,0); x.scale(-1,1); // espejo, como se ve en pantalla
+    if(ajustesCam.espejo){ x.translate(c.width,0); x.scale(-1,1); } // espejo, como se ve en pantalla
     x.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,c.width,c.height);
     return c;
+  }
+
+  // ---- Ajustes: elegir la cámara (la del dispositivo o una cámara digital conectada) ----
+  var videoPrueba = $("videoPrueba");
+  async function iniciarVistaPrueba(){
+    $("infoCam").textContent = "Abriendo cámara…";
+    var ok = await abrirCamara(true);
+    if(!ok){ videoPrueba.srcObject = null; $("infoCam").textContent = "No se pudo abrir la cámara. Revisa que esté conectada y encendida."; return false; }
+    videoPrueba.srcObject = stream;
+    try{ await videoPrueba.play(); }catch(e){}
+    var pista = stream.getVideoTracks()[0], st = (pista && pista.getSettings) ? pista.getSettings() : {};
+    $("infoCam").textContent = ((pista && pista.label) || "Cámara") + (st.width ? " · " + st.width + "×" + st.height : "");
+    return true;
+  }
+  function actualizarBotonEspejo(){
+    var b = $("btnEspejo");
+    b.textContent = "Voltear imagen (espejo): " + (ajustesCam.espejo ? "Sí" : "No");
+    b.classList.toggle("activo", ajustesCam.espejo);
+    b.setAttribute("aria-pressed", ajustesCam.espejo ? "true" : "false");
+  }
+  async function refrescarCamaras(abrir){
+    if(abrir) await iniciarVistaPrueba();
+    var camaras = [];
+    try{ camaras = (await navigator.mediaDevices.enumerateDevices()).filter(function(d){ return d.kind === "videoinput"; }); }catch(e){}
+    var cont = $("listaCamaras"); cont.textContent = "";
+    function opcion(texto, id){
+      var activo = id ? (id === ajustesCam.deviceId) : !ajustesCam.deviceId;
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = texto; b.classList.toggle("activo", activo);
+      b.setAttribute("aria-pressed", activo ? "true" : "false");
+      b.addEventListener("click", function(){ elegirCamara(id); });
+      cont.appendChild(b);
+    }
+    opcion("Automática · cámara frontal del dispositivo", "");
+    camaras.forEach(function(d,i){ opcion(d.label || ("Cámara " + (i+1)), d.deviceId); });
+    actualizarBotonEspejo();
+    // Si la cámara elegida ya no aparece en la lista, se vuelve a la automática.
+    if(camaras.length && ajustesCam.deviceId && !camaras.some(function(d){ return d.deviceId === ajustesCam.deviceId; })) elegirCamara("");
+  }
+  async function elegirCamara(id){
+    ajustesCam.deviceId = id;
+    ajustesCam.espejo = !id;      // la cámara del dispositivo se ve en espejo; una cámara digital, no (se puede cambiar abajo)
+    aplicarEspejo(); guardarAjustes();
+    detenerCamara();
+    await refrescarCamaras(true);
+  }
+  async function abrirAjustes(){
+    mostrar("ajustes");
+    $("ajCuerpo").scrollTop = 0;
+    await refrescarCamaras(true);
+  }
+  $("btnAjustes").addEventListener("click", abrirAjustes);
+  $("btnAjustesVolver").addEventListener("click", function(){
+    detenerCamara(); videoPrueba.srcObject = null;   // la cámara se abre de nuevo al comenzar las fotos
+    mostrar("inicio");
+  });
+  $("btnEspejo").addEventListener("click", function(){
+    ajustesCam.espejo = !ajustesCam.espejo; aplicarEspejo(); guardarAjustes(); actualizarBotonEspejo();
+  });
+  $("btnActualizarCam").addEventListener("click", function(){ detenerCamara(); refrescarCamaras(true); });
+  if(navigator.mediaDevices && navigator.mediaDevices.addEventListener){
+    var tCambioCamaras = null;
+    navigator.mediaDevices.addEventListener("devicechange", function(){
+      if(!$("ajustes").classList.contains("activa")) return;
+      clearTimeout(tCambioCamaras);
+      tCambioCamaras = setTimeout(function(){ refrescarCamaras(!stream); }, 400);   // se conectó o se quitó una cámara
+    });
   }
 
   // Cuenta regresiva + foto (sirve para la sesión y para volver a tomar una foto)
