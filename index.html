@@ -222,10 +222,6 @@
   .lista-camaras button,.aj-fila button{font:900 clamp(18px,2.2vw,24px) var(--fuente);min-height:44px;padding:.35em 1em;
     border:3px solid var(--verde);border-radius:16px;background:var(--nieve);color:var(--verde);text-align:left}
   .lista-camaras button.activo,.aj-fila button.activo{background:var(--verde);color:var(--nieve)}
-  #wifiUrl{width:100%;font:400 clamp(18px,2.2vw,22px) var(--fuente);padding:.5em .7em;border:3px solid var(--verde);border-radius:12px;
-    background:var(--nieve);color:var(--verde);-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none}
-  #wifiUrl::placeholder{color:rgba(56,105,78,.55)}
-  #wifiEstado{min-height:1.2em;margin:8px 0 0}
   #vistaPruebaCaja{position:relative;width:100%;aspect-ratio:3/2;background:#1b1b1b;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.35)}
   #videoPrueba{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   #infoCam{position:absolute;left:8px;right:8px;bottom:8px;padding:4px 10px;border-radius:8px;background:rgba(0,0,0,.55);
@@ -323,20 +319,6 @@
       <div class="aj-fila">
         <button id="btnEspejo" type="button" aria-pressed="true">Voltear imagen (espejo): Sí</button>
         <button id="btnActualizarCam" type="button">Buscar cámaras</button>
-      </div>
-      <div id="wifiBloque">
-        <p class="aj-titulo" style="margin-top:18px">Cámara por Wi-Fi</p>
-        <p class="aj-texto">Escribe la dirección de video que publica tu cámara, por ejemplo https://192.168.1.50:8080/video. El dispositivo debe estar en la misma red Wi-Fi que la cámara.</p>
-        <input id="wifiUrl" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…" aria-label="Dirección de la cámara por Wi-Fi">
-        <div class="aj-fila">
-          <button id="wifiModoVideo" type="button" class="activo" aria-pressed="true">Video continuo</button>
-          <button id="wifiModoFoto" type="button" aria-pressed="false">Foto que se actualiza</button>
-        </div>
-        <div class="aj-fila">
-          <button id="btnWifiConectar" type="button">Conectar y probar</button>
-          <button id="btnWifiOlvidar" type="button">Olvidar</button>
-        </div>
-        <p id="wifiEstado" class="aj-texto" role="status"></p>
       </div>
     </div>
     <div>
@@ -758,10 +740,10 @@ var QRCodeLib=(()=>{var E=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e
   $("btnSalirCamara").addEventListener("click", irAlInicio);
 
   // Cámara elegida en Ajustes (se guarda en este dispositivo)
-  var ajustesCam = {deviceId:"", espejo:true, wifiUrl:"", wifiModo:"video"};
+  var ajustesCam = {deviceId:"", espejo:true};
   try{
     var guardado = JSON.parse(localStorage.getItem("pb_camara") || "null");
-    if(guardado && typeof guardado === "object"){ ajustesCam.deviceId = String(guardado.deviceId || ""); ajustesCam.espejo = guardado.espejo !== false; ajustesCam.wifiUrl = String(guardado.wifiUrl || ""); ajustesCam.wifiModo = guardado.wifiModo === "foto" ? "foto" : "video"; }
+    if(guardado && typeof guardado === "object"){ ajustesCam.deviceId = String(guardado.deviceId || ""); ajustesCam.espejo = guardado.espejo !== false; }
   }catch(e){}
   function guardarAjustes(){ try{ localStorage.setItem("pb_camara", JSON.stringify(ajustesCam)); }catch(e){} }
   function aplicarEspejo(){ document.body.classList.toggle("sin-espejo", !ajustesCam.espejo); }
@@ -770,64 +752,6 @@ var QRCodeLib=(()=>{var E=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e
   function detenerCamara(){
     if(stream){ stream.getTracks().forEach(function(track){track.stop()}); stream = null; }
     video.srcObject = null;
-  }
-
-  // ---- Cámara por Wi-Fi ----
-  // La cámara publica una dirección de video continuo (MJPEG) o de foto fija. La página la dibuja en un canvas y
-  // la convierte en un video, así el resto de la app la trata igual que cualquier otra cámara.
-  var ultimoErrorWifi = "";
-  function nombreWifi(){ try{ return new URL(ajustesCam.wifiUrl).host; }catch(e){ return ajustesCam.wifiUrl; } }
-  async function diagnosticarWifi(u){
-    if(location.protocol === "https:" && /^http:/i.test(u))
-      return "Esta página usa https y la cámara usa http, así que el navegador la bloquea. Usa una cámara con dirección https o abre la app desde una dirección http de tu red.";
-    var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, 5000);
-    try{
-      await fetch(u, {mode:"no-cors", signal:ctl.signal, cache:"no-store"});
-      clearTimeout(t); ctl.abort();
-      return "La cámara responde, pero no permite que esta página use su imagen (CORS). Activa el acceso desde otras páginas en la cámara o en su app.";
-    }catch(e){
-      clearTimeout(t);
-      return "No se pudo llegar a la cámara. Revisa que el dispositivo esté en la misma red Wi-Fi y que la dirección sea correcta.";
-    }
-  }
-  function abrirWifi(){
-    return new Promise(function(resolver, rechazar){
-      var url = ajustesCam.wifiUrl, modo = ajustesCam.wifiModo;
-      var img = new Image(); img.crossOrigin = "anonymous";
-      var cv = document.createElement("canvas"); cv.width = 1280; cv.height = 720;
-      var g = cv.getContext("2d"), vivo = true, listo = false, raf = 0, temporizador = 0, plazo = 0;
-      function conSello(){ return url + (url.indexOf("?") < 0 ? "?" : "&") + "_t=" + Date.now(); }
-      function pintar(){
-        if(!vivo) return;
-        if(img.naturalWidth){
-          if(cv.width !== img.naturalWidth || cv.height !== img.naturalHeight){ cv.width = img.naturalWidth; cv.height = img.naturalHeight; }
-          try{ g.drawImage(img, 0, 0); }catch(e){}
-        }
-        raf = requestAnimationFrame(pintar);
-      }
-      function detener(){ vivo = false; clearTimeout(temporizador); clearTimeout(plazo); cancelAnimationFrame(raf); img.onload = img.onerror = null; img.removeAttribute("src"); }
-      function fallar(){
-        detener();
-        diagnosticarWifi(url).then(function(msg){ var er = new Error(msg); er.name = "WifiError"; rechazar(er); });
-      }
-      img.onload = function(){
-        if(!vivo) return;
-        if(!listo){
-          listo = true; clearTimeout(plazo);
-          var s = cv.captureStream(20), pista = s.getVideoTracks()[0], parar = pista.stop.bind(pista);
-          pista.stop = function(){ detener(); parar(); };   // al apagar la cámara también se corta la conexión
-          pintar(); resolver(s);
-        }
-        if(modo === "foto") temporizador = setTimeout(function(){ if(vivo) img.src = conSello(); }, 120);
-      };
-      img.onerror = function(){
-        if(!vivo) return;
-        if(!listo) fallar();
-        else if(modo === "foto") temporizador = setTimeout(function(){ if(vivo) img.src = conSello(); }, 1000);
-      };
-      plazo = setTimeout(function(){ if(vivo && !listo) fallar(); }, 10000);
-      img.src = (modo === "foto") ? conSello() : url;
-    });
   }
 
   // silencioso = true: no cambia de pantalla si falla (lo usa Ajustes)
@@ -840,15 +764,10 @@ var QRCodeLib=(()=>{var E=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e
       return navigator.mediaDevices.getUserMedia({video:v, audio:false});
     }
     try{
-      stream = (ajustesCam.deviceId === "wifi") ? await abrirWifi() : await pedir(ajustesCam.deviceId);
+      stream = await pedir(ajustesCam.deviceId);
     }catch(e){
-      if(ajustesCam.deviceId === "wifi"){
-        // La cámara por Wi-Fi no responde: se vuelve a la del dispositivo (la dirección queda guardada).
-        ultimoErrorWifi = e.message || "No se pudo abrir la cámara por Wi-Fi.";
-        ajustesCam.deviceId = ""; ajustesCam.espejo = true; aplicarEspejo(); guardarAjustes();
-        try{ stream = await pedir(""); }catch(e2){ stream = null; }
       // La cámara elegida ya no está conectada: se vuelve a la del dispositivo.
-      }else if(ajustesCam.deviceId && (e.name === "OverconstrainedError" || e.name === "NotFoundError")){
+      if(ajustesCam.deviceId && (e.name === "OverconstrainedError" || e.name === "NotFoundError")){
         ajustesCam.deviceId = ""; ajustesCam.espejo = true; aplicarEspejo(); guardarAjustes();
         try{ stream = await pedir(""); }catch(e2){ stream = null; }
       }
@@ -893,8 +812,7 @@ var QRCodeLib=(()=>{var E=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e
     videoPrueba.srcObject = stream;
     try{ await videoPrueba.play(); }catch(e){}
     var pista = stream.getVideoTracks()[0], st = (pista && pista.getSettings) ? pista.getSettings() : {};
-    var nombre = (ajustesCam.deviceId === "wifi") ? ("Cámara por Wi-Fi · " + nombreWifi()) : ((pista && pista.label) || "Cámara");
-    $("infoCam").textContent = nombre + (st.width ? " · " + st.width + "×" + st.height : "");
+    $("infoCam").textContent = ((pista && pista.label) || "Cámara") + (st.width ? " · " + st.width + "×" + st.height : "");
     return true;
   }
   function actualizarBotonEspejo(){
@@ -918,50 +836,23 @@ var QRCodeLib=(()=>{var E=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e
     }
     opcion("Automática · cámara frontal del dispositivo", "");
     camaras.forEach(function(d,i){ opcion(d.label || ("Cámara " + (i+1)), d.deviceId); });
-    if(ajustesCam.wifiUrl) opcion("Cámara por Wi-Fi · " + nombreWifi(), "wifi");
     $("infoDetectadas").textContent = camaras.length
       ? "Este navegador detectó " + camaras.length + (camaras.length === 1 ? " cámara" : " cámaras") + " en el dispositivo."
       : "Este navegador no detectó ninguna cámara en el dispositivo.";
     actualizarBotonEspejo();
     // Si la cámara elegida ya no aparece en la lista, se vuelve a la automática.
-    if(camaras.length && ajustesCam.deviceId && ajustesCam.deviceId !== "wifi" && !camaras.some(function(d){ return d.deviceId === ajustesCam.deviceId; })) elegirCamara("");
+    if(camaras.length && ajustesCam.deviceId && !camaras.some(function(d){ return d.deviceId === ajustesCam.deviceId; })) elegirCamara("");
   }
   async function elegirCamara(id){
     ajustesCam.deviceId = id;
     ajustesCam.espejo = !id;      // la cámara del dispositivo se ve en espejo; una cámara digital, no (se puede cambiar abajo)
     aplicarEspejo(); guardarAjustes();
     detenerCamara();
-    ultimoErrorWifi = "";
     await refrescarCamaras(true);
-    if(id === "wifi" || ultimoErrorWifi){
-      $("wifiEstado").textContent = ultimoErrorWifi || ("Conectada: " + nombreWifi());
-      ultimoErrorWifi = "";
-    }else{ $("wifiEstado").textContent = ""; }
   }
-  function ponerModoWifi(modo){
-    ajustesCam.wifiModo = modo;
-    [["wifiModoVideo","video"],["wifiModoFoto","foto"]].forEach(function(par){
-      var b = $(par[0]), on = (par[1] === modo);
-      b.classList.toggle("activo", on); b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
-  }
-  $("wifiModoVideo").addEventListener("click", function(){ ponerModoWifi("video"); });
-  $("wifiModoFoto").addEventListener("click", function(){ ponerModoWifi("foto"); });
-  $("btnWifiConectar").addEventListener("click", function(){
-    var u = $("wifiUrl").value.trim();
-    if(!/^https?:\/\/.+/i.test(u)){ $("wifiEstado").textContent = "Escribe la dirección completa, empezando con http:// o https://"; return; }
-    ajustesCam.wifiUrl = u;
-    $("wifiEstado").textContent = "Conectando…";
-    elegirCamara("wifi");
-  });
-  $("btnWifiOlvidar").addEventListener("click", function(){
-    ajustesCam.wifiUrl = ""; $("wifiUrl").value = ""; $("wifiEstado").textContent = "";
-    if(ajustesCam.deviceId === "wifi") elegirCamara(""); else { guardarAjustes(); refrescarCamaras(false); }
-  });
   async function abrirAjustes(){
     mostrar("ajustes");
     $("ajCuerpo").scrollTop = 0;
-    $("wifiUrl").value = ajustesCam.wifiUrl; ponerModoWifi(ajustesCam.wifiModo); $("wifiEstado").textContent = "";
     await refrescarCamaras(true);
   }
   $("btnAjustes").addEventListener("click", abrirAjustes);
