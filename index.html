@@ -300,18 +300,19 @@
   .celda button{font:700 min(2.1vw,2.7vh) var(--f-fuente);background:var(--f-crema);color:var(--f-verde);border-radius:999px;padding:.4em 1em}
   /* "¿Te gustan tus fotos?": fotos mucho más grandes (el título, los filtros y el botón de abajo no se mueven) */
   /* título y filtros un poco más arriba; marco blanco delgado en las 4 fotos */
-  #revision{padding-top:40px;gap:8px}
+  #revision{padding-top:30px;padding-bottom:32px;gap:6px}
+  #btnListo{padding:.25em 1.3em;border-width:2px}
   .celda img{outline:1px solid #fff}
   @media (orientation:landscape){
     /* botón debajo de cada foto; la foto conserva 3:2 y ocupa el espacio que queda */
-    #rejilla{gap:10px 18px}
-    .celda{container-type:size;align-items:center;gap:6px}
-    .celda img{flex:none;width:min(100cqw - 2px,(100cqh - 5.6vh - 8px) * 1.5);height:auto;margin-top:1px}
-    .celda button{height:5.6vh;padding-top:0;padding-bottom:0}
+    #rejilla{gap:6px 12px;width:calc(100% + 48px);align-self:center}
+    .celda{container-type:size;align-items:center;gap:4px}
+    .celda img{flex:none;width:min(100cqw - 2px,(100cqh - 4.6vh - 6px) * 1.5);height:auto;margin-top:1px}
+    .celda button{height:4.6vh;padding-top:0;padding-bottom:0}
   }
   @media (orientation:portrait){
     /* pantalla alta: la rejilla aprovecha un poco más el ancho (sin tocar el borde ondulado) */
-    #rejilla{width:calc(100% + 48px);align-self:center;column-gap:12px;row-gap:3vh}
+    #rejilla{width:calc(100% + 56px);align-self:center;column-gap:8px;row-gap:2vh}
   }
   /* "¡Quedaron geniales!": postal 1.5 cm más grande y título más arriba para que no se encimen */
   #resultado{padding:42px 49px 41px;gap:10px}
