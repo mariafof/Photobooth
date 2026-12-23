@@ -299,12 +299,15 @@
   .celda img{border:0;border-radius:0;filter:drop-shadow(4px 0 0 var(--f-crema)) drop-shadow(-4px 0 0 var(--f-crema)) drop-shadow(0 4px 0 var(--f-crema)) drop-shadow(0 -4px 0 var(--f-crema)) drop-shadow(0 6px 10px rgba(8,46,36,.45))}
   .celda button{font:700 min(2.1vw,2.7vh) var(--f-fuente);background:var(--f-crema);color:var(--f-verde);border-radius:999px;padding:.4em 1em}
   /* "¿Te gustan tus fotos?": fotos mucho más grandes (el título, los filtros y el botón de abajo no se mueven) */
-  @media (orientation:landscape) and (min-height:560px){
-    /* pantalla ancha: el botón va a un lado de la foto y la foto usa toda la altura de su fila */
-    #rejilla{gap:16px 18px}
-    .celda{flex-direction:row;align-items:center;justify-content:center;gap:18px}
-    .celda img{flex:0 1 auto;align-self:stretch;width:auto;height:auto;max-width:calc(100% - 170px)}
-    .celda button{flex:1 1 0;min-width:0;max-width:200px;white-space:normal;line-height:1.15;font-size:min(1.9vw,2.4vh);padding:.55em .8em}
+  /* título y filtros un poco más arriba; marco blanco delgado en las 4 fotos */
+  #revision{padding-top:40px;gap:8px}
+  .celda img{outline:1px solid #fff}
+  @media (orientation:landscape){
+    /* botón debajo de cada foto; la foto conserva 3:2 y ocupa el espacio que queda */
+    #rejilla{gap:10px 18px}
+    .celda{container-type:size;align-items:center;gap:6px}
+    .celda img{flex:none;width:min(100cqw - 2px,(100cqh - 5.6vh - 8px) * 1.5);height:auto;margin-top:1px}
+    .celda button{height:5.6vh;padding-top:0;padding-bottom:0}
   }
   @media (orientation:portrait){
     /* pantalla alta: la rejilla aprovecha un poco más el ancho (sin tocar el borde ondulado) */
@@ -981,7 +984,7 @@ var QRCodeLib=(()=>{var E=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e
       var im = document.createElement("img");
       im.src = c.toDataURL("image/jpeg", 0.8); im.alt = "Foto " + (i+1); im.style.filter = filtroFotos;
       var b = document.createElement("button"); b.type = "button";
-      b.textContent = "Volver a tomar la foto " + (i+1);
+      b.textContent = "Retomar foto " + (i+1);
       b.addEventListener("click", function(){ retomar(i); });
       celda.appendChild(im); celda.appendChild(b); rej.appendChild(celda);
     });
