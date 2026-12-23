@@ -1049,18 +1049,17 @@ var QRCodeLib=(()=>{var E=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e
 
   function armarTira(){
     var W = lienzo.width, H = lienzo.height, x = lienzo.getContext("2d");
-    x.fillStyle = "#145d4a"; x.fillRect(0,0,W,H);
-    // diseño completo de la postal (fondo, pie y línea de corte)
-    if(pieImg.complete && pieImg.naturalWidth) x.drawImage(pieImg, 0, 0, W, H);
-    // posiciones de las 4 fotos en cada tira (medidas del mockup)
-    var ys = [59,449,840,1231], pw = 560, ph = 375, xs = [16,621];
-    var listas = [];
-    for(var j=0;j<TOTAL_FOTOS;j++) listas.push(fotoConFiltro(fotos[j], pw, ph));
-    for(var t=0;t<2;t++){
-      for(var i=0;i<TOTAL_FOTOS;i++){
-        x.drawImage(listas[i], xs[t], ys[i]);
-      }
-    }
+    // Postal en blanco: se retira la plantilla anterior y se conserva un solo cuadro vacío.
+    x.fillStyle = "#ffffff";
+    x.fillRect(0, 0, W, H);
+    var lado = 900;
+    var px = Math.round((W - lado) / 2);
+    var py = Math.round((H - lado) / 2);
+    x.fillStyle = "#ffffff";
+    x.fillRect(px, py, lado, lado);
+    x.strokeStyle = "#d9d9d9";
+    x.lineWidth = 4;
+    x.strokeRect(px + 2, py + 2, lado - 4, lado - 4);
 
     return new Promise(function(resolver){
       lienzo.toBlob(function(b){
