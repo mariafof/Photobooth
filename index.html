@@ -1071,7 +1071,12 @@ var QRCodeLib=(()=>{var E=(t,e)=>()=>{try{return e||t((e={exports:{}}).exports,e
     var W = lienzo.width, H = lienzo.height, x = lienzo.getContext("2d");
     x.fillStyle = "#145d4a"; x.fillRect(0,0,W,H);
     // diseño completo de la postal (fondo, pie y línea de corte)
-    if(pieImg.complete && pieImg.naturalWidth) x.drawImage(pieImg, 0, 0, W, H);
+    if(pieImg.complete && pieImg.naturalWidth){
+      x.drawImage(pieImg, 0, 0, W, H);
+      // sube 11 px el pie derecho para que quede a la altura del izquierdo
+      var kx = pieImg.naturalWidth/1200, ky = pieImg.naturalHeight/1800;
+      x.drawImage(pieImg, 606*kx, 1618*ky, 594*kx, 182*ky, 606*W/1200, 1607*H/1800, 594*W/1200, 182*H/1800);
+    }
     // posiciones de las 4 fotos en cada tira (medidas del mockup)
     var ys = [59,449,840,1231], pw = 560, ph = 375, xs = [16,621];
     var listas = [];
